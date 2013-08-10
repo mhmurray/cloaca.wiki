@@ -38,5 +38,5 @@ Steps to a minimal game
 - client to pickle game state to/from a file -- done in client.py
 - testing for whether each player has priority -- done by each client in a loop
 - UI prompts that interface with game state: play/draw, which cards to move between which zones, etc. 
-- legible display of information -- maybe using [curses](http://docs.python.org/2/library/curses.html)
+- legible display of information 
 
