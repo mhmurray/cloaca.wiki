@@ -31,3 +31,12 @@ Sites will not be Cards in this sense, just counters in GameState.
 
 Making buildings function sounds tough. Implement the hardest ones first, so
 we put our framework through the ropes.
+
+Steps to a minimal game
+=======================
+
+- client to pickle game state to/from a file -- done
+- testing for whether each player has priority -- done by each client in a loop
+- UI prompts that interface with game state: play/draw, which cards to move between which zones, etc.
+- legible display of information
+
