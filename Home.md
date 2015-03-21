@@ -46,8 +46,8 @@ but they generally do not check legality.
 
 In the current incarnation, there are member functions that print the game state
 to stdout, but will likely change.
-It is intended that saving the GameState object is enough to be able to restart
-a suspended game.
+Since the `GameState` class contains the stack that controls game flow, saving
+and loading this object is enough to fully restore a game.
 
 Game class
 ----------
@@ -74,9 +74,9 @@ of Game that are called at each step.
     - take_turn(p2)
       - ...
 
-The `Game.take_turn(player)` method is called in an external loop. This will
-eventually be integrated into the server startup.
-The `Game` class is also host to the many "Dialog" methods, described below.
+The control flow in the `Game` class is handled by a stack. See the section
+below for more information.
+
 
 Cards
 -----
@@ -128,17 +128,41 @@ with the same interface.
 
 Turn State Stack
 ================
-The Python stack is currently the way the turn state is tracked.
-The `take_turn()` function is called, which calls the `lead_role_action()`
-function, etc.
-It will be useful to have a separate method of tracking the turn state,
-since in principle, we will want to pickle the entire `GameState`, save
-it, and load the game later.
-Additionally, having a UI display of the current action stack can be
-essential for those complicated action sequences (Bath, I'm looking at you).
+The game flow is controlled with a stack. Game actions will push new
+frames on the stack as the last thing they do.
+A central control loop will process the top frame of the stack in
+an infinite loop.
 
-Ideas?
+In the `Game` class, this loop is contained in the `run()` function.
+```
+while(self.game_state.stack.stack):
+  self.save_game_state('tmp/log_state')
+  self.process_stack_frame()
+```
 
+The stack frames (see `stack.py`) have a member that's the name
+of a function in `gtr.py`, and a list of arguments to this function.
+
+The `process_stack_frame()` function pops the top frame and evaluates it.
+Upon returning from this function,
+the loop recycles and the next frame is called. 
+Because of this, the stack frame must push new frames as the *last* action
+in its function call. Any further action would occur before the pushed
+frames, ruining the last-in-first-out order.
+
+The stack allows adjustment of the granularity of certain maintenance
+tasks, like saving the game or refreshing the screen.
+If we want to save before a particular game action, we just need to make
+that game action its own stack frame.
+
+
+Game Persistence
+================
+Another advantage of the game state stack is that the game can easily
+be saved with finer granularity than ever turn.
+Before each stack frame is evaluated, the whole `GameState` is pickled
+and written to a text file in the current directory.
+The most recent file can be loaded by calling `Game.run(True)`.
 
 
 Building Functionality
@@ -150,48 +174,22 @@ An alternative would be to provide hooks in the turn sequence and
 player actions, and allow scripts associated with each card's
 function to hook into these.
 
-Here is the list of buildings that are already implemented:
+These are the buildings that are not yet fully implemented:
 
-- Academy
-- Aqueduct
-- Atrium
-- Bar
-- Basilica
-- Bath
-- Circus
-- Circus Maximus
-- Dock
-- Fountain
-- Gate
-- Insula
-- Latrine
-- Ludus Magna
-- Market
-- Road
-- Scriptorium
-- Storeroom
-- Villa
-- Vomitorium
-
-And the buildings that are not yet fully implemented:
-
-- Archway
-- Amphitheatre
-- Bridge
-- Catacomb
-- Coliseum
 - Forum
-- Foundry
-- Garden
-- Palace
-- Palisade
 - Prison
-- School
-- Senate
-- Sewer
-- Shrine
-- Stairway
-- Statue
-- Temple
-- Tower
 - Wall
+- Bridge
+- Coliseum
+- Palisade
+
+The Legionary-focused buildings are not implemented because Legionary
+isn't fully implemented.
+
+The Forum needs checks for victory inserted after every game action
+that could result in a change.
+
+  1. Completion of any building
+  2. Addition of a material with stairway
+  3. After Prison resolves
+  4. Client gained
